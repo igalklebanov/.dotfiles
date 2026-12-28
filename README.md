@@ -84,6 +84,7 @@ dot init --skip-ssh
 1. Installs Homebrew (if not present)
 1. Installs packages from all Brewfiles
 1. Creates symlinks with GNU Stow
+1. Applies macOS settings
 1. Installs Socket Security Firewall Free for package protection
 1. Installs Claude Code via the native installer
 1. Installs herdr's Claude Code integration
@@ -114,6 +115,7 @@ Comprehensive diagnostics including:
 - ✅ Homebrew installation
 - ✅ Essential tools (git, stow, brew, etc.)
 - ✅ Claude Code installation
+- ✅ macOS settings
 - ✅ Socket Security Firewall installation and functionality
 - ✅ Shell configuration
 - ✅ PATH configuration
@@ -181,6 +183,13 @@ dot gen-ssh-key user@github.com    # Generate with email
 ```
 
 Generates an SSH key for GitHub/GitLab authentication.
+
+#### `dot macos` - macOS Settings
+
+```bash
+dot macos       # apply home/.config/macos/defaults.conf
+dot macos diff  # find the line for a setting you change in System Settings
+```
 
 #### `dot vscode-sync` - Sync VS Code Extensions
 

@@ -22,6 +22,7 @@ readonly DOTFILES_DIR
 # Configuration
 readonly PACKAGES_DIR="${DOTFILES_DIR}/homebrew"
 readonly HOME_DIR="${DOTFILES_DIR}/home"
+readonly MACOS_DEFAULTS_FILE="${HOME_DIR}/.config/macos/defaults.conf"
 readonly GITHUB_EMAIL="igalklebanov@gmail.com"
 readonly GITHUB_KEY_PATH="${HOME}/.ssh/id_ed25519_github"
 
@@ -52,7 +53,7 @@ print_info() {
 }
 
 print_step() {
-    ((CURRENT_STEP++))
+    ((++CURRENT_STEP))
     echo -e "\n${BOLD}[${CURRENT_STEP}/${TOTAL_STEPS}]${RESET} $1"
 }
 
@@ -827,10 +828,171 @@ install_vscode_extensions() {
     fi
 }
 
+# Print "DOMAIN<TAB>KEY<TAB>TYPE<TAB>VALUE" for each tracked macOS setting
+read_macos_defaults() {
+    local domain key type value
+    while read -r domain key type value || [[ -n "$domain" ]]; do
+        [[ -z "$domain" || "$domain" == \#* ]] && continue
+        printf '%s\t%s\t%s\t%s\n' "$domain" "$key" "$type" "$value"
+    done < "$MACOS_DEFAULTS_FILE"
+}
+
+# Check whether a macOS setting already has the given value
+macos_default_matches() {
+    local domain="$1" key="$2" type="$3" value="$4"
+    local current
+    current=$(defaults read "$domain" "$key" 2>/dev/null) || return 1
+
+    case "$type" in
+        bool)
+            [[ "$value" == "true" ]] && value=1 || value=0
+            [[ "$current" == "$value" ]]
+            ;;
+        int|float)
+            awk -v a="$current" -v b="$value" 'BEGIN { exit !(a + 0 == b + 0) }'
+            ;;
+        *)
+            [[ "$current" == "$value" ]]
+            ;;
+    esac
+}
+
+# Print "DOMAIN KEY" for each tracked setting this Mac doesn't match
+macos_defaults_drift() {
+    local domain key type value
+    while IFS=$'\t' read -r domain key type value; do
+        macos_default_matches "$domain" "$key" "$type" "$value" || echo "$domain $key"
+    done < <(read_macos_defaults)
+}
+
+apply_macos_defaults() {
+    print_step "Applying macOS settings"
+
+    if [[ ! -f "$MACOS_DEFAULTS_FILE" ]]; then
+        print_error "macOS settings file not found at ${MACOS_DEFAULTS_FILE}"
+        return 1
+    fi
+
+    local domain key type value
+    local changed=0 failed=0 needs_logout=false
+    local restart_dock=false restart_finder=false restart_clock=false restart_tiling=false
+
+    while IFS=$'\t' read -r domain key type value; do
+        macos_default_matches "$domain" "$key" "$type" "$value" && continue
+
+        if ! defaults write "$domain" "$key" "-${type}" "$value"; then
+            print_error "Failed to write $domain $key"
+            ((++failed))
+            continue
+        fi
+
+        # Writes to settings managed by a company profile succeed, but do nothing
+        if ! macos_default_matches "$domain" "$key" "$type" "$value"; then
+            print_warning "$domain $key didn't change (managed by your company?)"
+            continue
+        fi
+
+        print_info "$domain $key = $value"
+        ((++changed))
+
+        case "$domain" in
+            com.apple.dock) restart_dock=true ;;
+            com.apple.finder) restart_finder=true ;;
+            com.apple.menuextra.clock) restart_clock=true ;;
+            com.apple.WindowManager) restart_tiling=true ;;
+            *) needs_logout=true ;;
+        esac
+    done < <(read_macos_defaults)
+
+    if [[ "$restart_dock" == "true" ]]; then killall Dock 2>/dev/null || true; fi
+    if [[ "$restart_finder" == "true" ]]; then killall Finder 2>/dev/null || true; fi
+    if [[ "$restart_clock" == "true" ]]; then killall ControlCenter 2>/dev/null || true; fi
+    if [[ "$restart_tiling" == "true" ]]; then killall WindowManager 2>/dev/null || true; fi
+
+    if [[ "$needs_logout" == "true" ]]; then
+        print_info "Log out and back in for all changes to take effect"
+    fi
+
+    if [[ $failed -gt 0 ]]; then
+        return 1
+    fi
+
+    print_success "macOS settings applied ($changed changed)"
+}
+
+# Print "DOMAIN<TAB>KEY<TAB>VALUE" for every simple Apple setting on this Mac
+snapshot_macos_defaults() {
+    defaults read | awk '
+        /^    [^ ].* =     \{$/ {
+            domain = $0
+            sub(/^    /, "", domain); sub(/ =     \{$/, "", domain); gsub(/"/, "", domain)
+            if (domain == "Apple Global Domain") domain = "NSGlobalDomain"
+            next
+        }
+        /^        [^ }].* = .*;$/ && domain ~ /^(NSGlobalDomain|com\.apple\.)/ {
+            line = $0
+            sub(/^        /, "", line)
+            split_at = index(line, " = ")
+            key = substr(line, 1, split_at - 1); gsub(/"/, "", key)
+            value = substr(line, split_at + 3)
+            if (key !~ / /) print domain "\t" key "\t" value
+        }' | sort
+}
+
+# Show which settings changed, as lines for defaults.conf
+diff_macos_defaults() {
+    local before after
+    before=$(snapshot_macos_defaults)
+    print_info "Change something in System Settings, then come back and press Enter"
+    read -r
+    after=$(snapshot_macos_defaults)
+
+    local domain key type value found=0
+    while IFS=$'\t' read -r domain key _; do
+        type=$(defaults read-type "$domain" "$key" 2>/dev/null) || continue
+        value=$(defaults read "$domain" "$key")
+        case "$type" in
+            *boolean) type=bool; [[ "$value" == "1" ]] && value=true || value=false ;;
+            *integer) type=int ;;
+            *float) type=float ;;
+            *string) type=string ;;
+            *) continue ;;
+        esac
+        echo "$domain $key $type $value"
+        ((++found))
+    done < <(comm -13 <(echo "$before") <(echo "$after"))
+
+    if [[ $found -eq 0 ]]; then
+        print_warning "Nothing changed (macOS may not store this setting here)"
+        return 0
+    fi
+
+    print_info "Add the lines you want to ${MACOS_DEFAULTS_FILE}"
+    print_info "Some may be unrelated, macOS updates a few on its own"
+}
+
+cmd_macos() {
+    case "${1:-apply}" in
+        apply)
+            TOTAL_STEPS=1
+            CURRENT_STEP=0
+            apply_macos_defaults
+            ;;
+        diff)
+            diff_macos_defaults
+            ;;
+        *)
+            print_error "Unknown macos command: $1"
+            print_info "Usage: ${SCRIPT_NAME} macos [apply|diff]"
+            return 1
+            ;;
+    esac
+}
+
 cmd_init() {
     print_header "Initializing dotfiles"
     
-    TOTAL_STEPS=9
+    TOTAL_STEPS=10
     CURRENT_STEP=0
     
     # Run all installation steps
@@ -840,6 +1002,7 @@ cmd_init() {
         ((++TOTAL_STEPS))
     fi
     stow_dotfiles || return 1
+    apply_macos_defaults || print_warning "Applying macOS settings failed (continuing)"
     install_vscode_extensions || print_warning "VS Code extension install failed (continuing)"
     setup_raycast || print_warning "Setting up Raycast failed (continuing)"
     install_socket_firewall || print_warning "Socket Firewall Free installation failed (continuing)"
@@ -941,6 +1104,19 @@ cmd_doctor() {
         print_warning "Socket Firewall Free (sfw) not installed"
         print_info "Install with: 'dot init' or manually download from GitHub releases"
         print_info "Protects against malicious packages in real-time"
+    fi
+    
+    # Check macOS settings
+    local drift
+    drift=$(macos_defaults_drift)
+    if [[ -z "$drift" ]]; then
+        print_success "macOS settings match defaults.conf"
+    else
+        print_warning "macOS settings differ from defaults.conf:"
+        while IFS= read -r setting; do
+            print_info "  - $setting"
+        done <<< "$drift"
+        print_info "Run '${SCRIPT_NAME} macos' to apply them"
     fi
     
     # Check symlinks
@@ -1741,6 +1917,7 @@ cmd_help() {
     echo "    retry-failed        Retry failed package installations"
     echo "    gen-ssh-key         Generate SSH key for GitHub/GitLab with email"
     echo "    vscode-sync         Sync installed VS Code extensions to extensions.json"
+    echo "    macos               Apply macOS settings (use 'macos diff' to find new ones)"
     echo "    stow                Create symlinks for dotfiles using GNU Stow"
     echo "    link                Install dot command globally (create symlink in PATH)"
     echo "    unlink              Uninstall global dot command (remove symlink)"
@@ -1839,6 +2016,9 @@ main() {
             ;;
         vscode-sync)
             cmd_vscode_sync "$@"
+            ;;
+        macos)
+            cmd_macos "$@"
             ;;
         stow)
             cmd_stow "$@"

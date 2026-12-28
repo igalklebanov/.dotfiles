@@ -40,7 +40,6 @@ After installation, the `dot` command will be available globally. Run `dot --hel
 │   ├── .config/
 │   │   ├── git/            # Git configuration
 │   │   ├── gh/             # GitHub CLI configuration
-│   │   ├── opencode/       # OpenCode AI configuration
 │   │   ├── ghostty/        # Ghostty terminal configuration
 │   │   ├── raycast/        # Raycast launcher configuration
 │   │   ├── ripgrep/        # Ripgrep configuration
@@ -334,13 +333,6 @@ Extension tracking and synchronization:
 - Run `dot vscode-sync` to capture currently installed extensions
 - Extensions stored in `vscode/extensions.json`
 - Restore extensions on new machines
-
-### OpenCode
-
-AI assistant configuration with custom skills:
-
-- Custom skills in `.config/opencode/skill/`
-- Agent configuration and preferences
 
 ### Starship
 

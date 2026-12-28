@@ -1,6 +1,5 @@
 */**/.undodir
 lazy-lock.json
-home/.config/opencode/amp_stuff/
 .envrc
 backups/
 homebrew/failed_packages_*.txt
@@ -14,9 +13,6 @@ home/.aws
 # Python
 __pycache__/
 *.pyc
-
-# opencode
-home/.config/opencode/node_modules/
 
 # Raycast
 home/.config/raycast/

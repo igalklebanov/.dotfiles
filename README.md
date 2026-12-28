@@ -82,13 +82,14 @@ dot init --skip-ssh
 **What it does:**
 
 1. Installs Homebrew (if not present)
-2. Installs packages from all Brewfiles
-3. Creates symlinks with GNU Stow
-4. Installs Claude Code via the native installer
-5. Installs herdr's Claude Code integration
-6. Installs Socket Security Firewall Free for package protection
-7. Generates SSH key for GitHub (optional)
-8. Sets up shell configuration
+1. Installs packages from all Brewfiles
+1. Creates symlinks with GNU Stow
+1. Installs Socket Security Firewall Free for package protection
+1. Installs Claude Code via the native installer
+1. Installs herdr's Claude Code integration
+1. Installs Claude Code's TypeScript LSP plugin and language server (if ECMAScript packages were accepted)
+1. Generates SSH key for GitHub (optional)
+1. Sets up shell configuration
 
 ### Maintenance Commands
 
@@ -363,20 +364,20 @@ Fast, customizable shell prompt with:
    cd ~/.dotfiles
    ```
 
-2. **Run installation:**
+1. **Run installation:**
 
    ```bash
    ./dot init
    ```
 
-3. **Restart shell or source Zsh config:**
+1. **Restart shell or source Zsh config:**
 
    ```bash
    source ~/.zshrc
    # Or restart terminal
    ```
 
-4. **Verify installation:**
+1. **Verify installation:**
    ```bash
    dot doctor
    ```
@@ -409,8 +410,8 @@ brew bundle --file=./homebrew/Brewfile.aws  # Install specific bundle
 #### Modifying Configurations
 
 1. Edit files in `home/` directory (not your actual home directory)
-2. Re-stow changes: `dot stow`
-3. Test configuration changes
+1. Re-stow changes: `dot stow`
+1. Test configuration changes
 
 #### Selective Installation
 

@@ -161,6 +161,9 @@ install_homebrew() {
     rm "$log_file"
 }
 
+# Set when the user accepts Brewfile.ecmascript, later steps rely on it
+ECMASCRIPT_ACCEPTED=false
+
 use_brewfiles() {
     print_step "Installing packages from Brewfile"
     
@@ -228,16 +231,24 @@ use_brewfiles() {
         # Ensure it's a file and not the base 'bundle'
         [[ -f "$brewfile" ]] || continue
         
-        local filename=$(basename "$brewfile")
+        local filename
+        filename=$(basename "$brewfile")
         local context="${filename#Brewfile.}"
         
         if confirm "Install ${BOLD}${context}${RESET} specific packages?" "n"; then
             print_info "Installing $context packages..."
+
+            if [[ "$context" == "ecmascript" ]]; then
+                ECMASCRIPT_ACCEPTED=true
+            fi
             
             # Use the robust bundle + fallback logic
             if ! HOMEBREW_NO_AUTO_UPDATE=1 brew bundle --file="$brewfile" --verbose; then
                 print_warning "Bundle for $context failed, trying individual install..."
                 
+                local failed_packages=()
+                local installed_count=0
+
                 # Dillon's manual fallback loop
                 while IFS= read -r line; do
                     [[ "$line" =~ ^[[:space:]]*# ]] && continue
@@ -400,6 +411,42 @@ install_claude_code() {
         print_success "Claude Code installed successfully"
     else
         print_error "Claude Code installation failed"
+        return 1
+    fi
+}
+
+install_claude_typescript_lsp() {
+    print_step "Installing Claude Code's TypeScript LSP plugin"
+
+    local claude_path="${HOME}/.local/bin/claude"
+    [[ -x "$claude_path" ]] || claude_path=$(command -v claude) || {
+        print_error "Claude Code not installed"
+        return 1
+    }
+
+    # Homebrew's npm, so the language server isn't tied to an fnm node version
+    local brew_prefix
+    brew_prefix=$(brew --prefix) || return 1
+    local npm_cmd=("${brew_prefix}/bin/npm")
+    if [[ ! -x "${npm_cmd[0]}" ]]; then
+        print_error "npm not found at ${npm_cmd[0]}"
+        return 1
+    fi
+
+    if [[ -x "${HOME}/.local/bin/sfw" ]]; then
+        npm_cmd=("${HOME}/.local/bin/sfw" "${npm_cmd[@]}")
+    fi
+
+    # typescript 7 has no tsserver, which typescript-language-server needs
+    if ! "${npm_cmd[@]}" install -g --prefix "$brew_prefix" typescript-language-server typescript@6; then
+        print_error "TypeScript language server installation failed"
+        return 1
+    fi
+
+    if "$claude_path" plugin install typescript-lsp --marketplace anthropics/claude-plugins-official; then
+        print_success "TypeScript LSP plugin installed successfully"
+    else
+        print_error "TypeScript LSP plugin installation failed"
         return 1
     fi
 }
@@ -789,12 +836,18 @@ cmd_init() {
     # Run all installation steps
     install_homebrew || return 1
     use_brewfiles || return 1
+    if [[ "$ECMASCRIPT_ACCEPTED" == "true" ]]; then
+        ((++TOTAL_STEPS))
+    fi
     stow_dotfiles || return 1
     install_vscode_extensions || print_warning "VS Code extension install failed (continuing)"
     setup_raycast || print_warning "Setting up Raycast failed (continuing)"
+    install_socket_firewall || print_warning "Socket Firewall Free installation failed (continuing)"
     install_claude_code || print_warning "Claude Code installation failed (continuing)"
     install_herdr_claude_integration || print_warning "herdr's Claude Code integration installation failed (continuing)"
-    install_socket_firewall || print_warning "Socket Firewall Free installation failed (continuing)"
+    if [[ "$ECMASCRIPT_ACCEPTED" == "true" ]]; then
+        install_claude_typescript_lsp || print_warning "TypeScript LSP plugin installation failed (continuing)"
+    fi
     
     if [[ "${SKIP_SSH:-}" != "true" ]]; then
         generate_ssh_key || print_warning "SSH key generation failed (continuing)"
@@ -928,7 +981,7 @@ cmd_doctor() {
     fi
     
     # Check if dotfiles directory is in PATH
-    if echo "$PATH" | grep -q "$DOTFILES_DIR"; then
+    if grep -q "$DOTFILES_DIR" <<< "$PATH"; then
         print_success "Dotfiles directory is in PATH"
     else
         print_warning "Dotfiles directory not in PATH - 'dot' command may not work globally"
@@ -1126,7 +1179,8 @@ cmd_check_packages() {
     
     # Find all Brewfile* files and check each
     while IFS= read -r -d '' brewfile; do
-        local filename=$(basename "$brewfile")
+        local filename
+        filename=$(basename "$brewfile")
         local context
         if [[ "$filename" == "Brewfile" ]]; then
             context="base"
@@ -1145,7 +1199,7 @@ cmd_check_packages() {
                 local label="$package"
                 [[ "$context" != "base" ]] && label="$package ($context)"
                 
-                if echo "$installed_formulas" | grep -q "^${package}$"; then
+                if grep -q "^${package}$" <<< "$installed_formulas"; then
                     installed_brew+=("$label")
                 else
                     missing_brew+=("$label")
@@ -1155,7 +1209,7 @@ cmd_check_packages() {
                 local label="$package"
                 [[ "$context" != "base" ]] && label="$package ($context)"
                 
-                if echo "$installed_casks" | grep -q "^${package}$"; then
+                if grep -q "^${package}$" <<< "$installed_casks"; then
                     installed_cask+=("$label")
                 else
                     missing_cask+=("$label")
@@ -1429,9 +1483,9 @@ cmd_package_update() {
         local is_formula=false
         local is_cask=false
         
-        if brew list --formula | grep -q "^${package_name}$"; then
+        if grep -q "^${package_name}$" < <(brew list --formula); then
             is_formula=true
-        elif brew list --cask | grep -q "^${package_name}$"; then
+        elif grep -q "^${package_name}$" < <(brew list --cask); then
             is_cask=true
         else
             print_error "Package '$package_name' is not installed"
@@ -1502,7 +1556,7 @@ cmd_package_update() {
     
     # Update brew formulas
     for package in "${unique_brew[@]}"; do
-        if echo "$installed_formulas" | grep -q "^${package}$"; then
+        if grep -q "^${package}$" <<< "$installed_formulas"; then
             print_info "Updating brew formula: $package"
             if brew upgrade "$package" 2>/dev/null; then
                 updated_packages+=("$package (formula)")
@@ -1512,7 +1566,7 @@ cmd_package_update() {
     
     # Update casks
     for package in "${unique_cask[@]}"; do
-        if echo "$installed_casks" | grep -q "^${package}$"; then
+        if grep -q "^${package}$" <<< "$installed_casks"; then
             print_info "Updating cask: $package"
             if brew upgrade --cask "$package" 2>/dev/null; then
                 updated_packages+=("$package (cask)")
@@ -1567,7 +1621,8 @@ cmd_package_list() {
             continue
         fi
 
-        local filename=$(basename "$target_bundle")
+        local filename
+        filename=$(basename "$target_bundle")
         local bundle_name
         if [[ "$filename" == "Brewfile" ]]; then
             bundle_name="base"
@@ -1594,7 +1649,7 @@ cmd_package_list() {
         if [[ ${#brew_packages[@]} -gt 0 ]]; then
             echo -e "  ${BOLD}Brew formulas (${#brew_packages[@]}):${RESET}"
             for package in "${brew_packages[@]}"; do
-                if echo "$installed_formulas" | grep -q "^${package}$"; then
+                if grep -q "^${package}$" <<< "$installed_formulas"; then
                     print_success "    $package"
                 else
                     print_error "    $package (not installed)"
@@ -1605,7 +1660,7 @@ cmd_package_list() {
         if [[ ${#cask_packages[@]} -gt 0 ]]; then
             echo -e "  ${BOLD}Casks (${#cask_packages[@]}):${RESET}"
             for package in "${cask_packages[@]}"; do
-                if echo "$installed_casks" | grep -q "^${package}$"; then
+                if grep -q "^${package}$" <<< "$installed_casks"; then
                     print_success "    $package"
                 else
                     print_error "    $package (not installed)"

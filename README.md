@@ -84,9 +84,11 @@ dot init --skip-ssh
 1. Installs Homebrew (if not present)
 2. Installs packages from all Brewfiles
 3. Creates symlinks with GNU Stow
-4. Installs Socket Security Firewall Free for package protection
-5. Generates SSH key for GitHub (optional)
-6. Sets up shell configuration
+4. Installs Claude Code via the native installer
+5. Installs herdr's Claude Code integration
+6. Installs Socket Security Firewall Free for package protection
+7. Generates SSH key for GitHub (optional)
+8. Sets up shell configuration
 
 ### Maintenance Commands
 
@@ -110,6 +112,7 @@ Comprehensive diagnostics including:
 
 - ✅ Homebrew installation
 - ✅ Essential tools (git, stow, brew, etc.)
+- ✅ Claude Code installation
 - ✅ Socket Security Firewall installation and functionality
 - ✅ Shell configuration
 - ✅ PATH configuration

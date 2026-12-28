@@ -388,6 +388,46 @@ setup_raycast() {
     fi
 }
 
+install_claude_code() {
+    print_step "Installing Claude Code"
+
+    if command_exists claude || [[ -x "${HOME}/.local/bin/claude" ]]; then
+        print_success "Claude Code is already installed"
+        return 0
+    fi
+
+    if curl -fsSL https://claude.ai/install.sh | bash; then
+        print_success "Claude Code installed successfully"
+    else
+        print_error "Claude Code installation failed"
+        return 1
+    fi
+}
+
+install_herdr_claude_integration() {
+    print_step "Installing herdr's Claude Code integration"
+
+    if ! command_exists herdr; then
+        print_error "herdr not installed"
+        return 1
+    fi
+
+    if ! command_exists claude && [[ ! -x "${HOME}/.local/bin/claude" ]]; then
+        print_error "Claude Code not installed"
+        return 1
+    fi
+
+    # herdr writes its hook here, claude only creates it on first run
+    mkdir -p "${HOME}/.claude"
+
+    if herdr integration install claude; then
+        print_success "herdr's Claude Code integration installed successfully"
+    else
+        print_error "herdr's Claude Code integration installation failed"
+        return 1
+    fi
+}
+
 install_socket_firewall() {
     print_step "Installing Socket Firewall Free"
     
@@ -743,7 +783,7 @@ install_vscode_extensions() {
 cmd_init() {
     print_header "Initializing dotfiles"
     
-    TOTAL_STEPS=7
+    TOTAL_STEPS=9
     CURRENT_STEP=0
     
     # Run all installation steps
@@ -752,6 +792,8 @@ cmd_init() {
     stow_dotfiles || return 1
     install_vscode_extensions || print_warning "VS Code extension install failed (continuing)"
     setup_raycast || print_warning "Setting up Raycast failed (continuing)"
+    install_claude_code || print_warning "Claude Code installation failed (continuing)"
+    install_herdr_claude_integration || print_warning "herdr's Claude Code integration installation failed (continuing)"
     install_socket_firewall || print_warning "Socket Firewall Free installation failed (continuing)"
     
     if [[ "${SKIP_SSH:-}" != "true" ]]; then
@@ -816,6 +858,14 @@ cmd_doctor() {
     else
         print_error "GNU Stow not installed"
         ((++issues))
+    fi
+    
+    # Check Claude Code
+    if command_exists claude; then
+        print_success "Claude Code installed ($(claude --version 2>/dev/null || echo "unknown version"))"
+    else
+        print_warning "Claude Code not installed"
+        print_info "Install with: curl -fsSL https://claude.ai/install.sh | bash"
     fi
     
     # Check Socket Firewall Free

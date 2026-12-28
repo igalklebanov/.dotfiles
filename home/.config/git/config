@@ -44,6 +44,11 @@
 	email = "igalklebanov@gmail.com"
 	name = "Igal Klebanov"
 	signingKey = "~/.ssh/id_ed25519_github.pub"
+
+# machine-specific overrides (untracked). must stay below [user] to win.
+[include]
+	path = config.local
+
 # [credential]
 # 	helper = osxkeychain
 [credential "https://github.com"]

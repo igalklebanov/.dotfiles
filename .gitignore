@@ -30,3 +30,6 @@ home/Library/Application Support/Code/User/*
 home/.config/configstore/update-notifier-\@docusaurus/
 
 home/.zshrc.work
+
+# Git machine-specific overrides
+home/.config/git/config.local

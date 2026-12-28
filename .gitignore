@@ -33,3 +33,10 @@ home/.zshrc.work
 
 # Git machine-specific overrides
 home/.config/git/config.local
+
+# herdr runtime state
+home/.config/herdr/*
+!home/.config/herdr/config.toml
+
+# 1Password CLI
+home/.config/op/

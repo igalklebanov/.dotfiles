@@ -1,5 +1,5 @@
 # set arguments for all 'brew install --cask' commands
-# Note: require_sha disabled to prevent installation failures
+# Note: require_sha is off, so casks that don't publish a checksum are allowed. the rest are still verified
 cask_args appdir: "/Applications"
 
 brew "age" # encryption.

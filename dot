@@ -162,6 +162,46 @@ install_homebrew() {
     rm "$log_file"
 }
 
+# Check that a .pkg has a valid Apple-issued signature from the given team
+pkg_signed_by() {
+    local pkg="$1" team_id="$2"
+    local signature
+    signature=$(pkgutil --check-signature "$pkg" 2>/dev/null) || return 1
+
+    [[ "$signature" == *"Status: signed by a developer certificate issued by Apple for distribution"* ]] &&
+        [[ "$signature" =~ 1\.\ Developer\ ID\ Installer:\ [^$'\n']*\("$team_id"\) ]]
+}
+
+install_aws_cli() {
+    print_info "Installing AWS CLI from official installer..."
+
+    local dir
+    dir=$(mktemp -d) || return 1
+    local pkg="${dir}/AWSCLIV2.pkg"
+
+    if ! curl -fsSL --retry 2 -o "$pkg" "https://awscli.amazonaws.com/AWSCLIV2.pkg"; then
+        print_error "Failed to download AWS CLI installer"
+        rm -rf "$dir"
+        return 1
+    fi
+
+    # 94KV3E626L is Amazon's Apple developer team (AMZN Mobile LLC)
+    if ! pkg_signed_by "$pkg" "94KV3E626L"; then
+        print_error "AWS CLI installer isn't signed by Amazon, not installing it"
+        rm -rf "$dir"
+        return 1
+    fi
+
+    if ! sudo installer -pkg "$pkg" -target /; then
+        print_error "AWS CLI installer failed"
+        rm -rf "$dir"
+        return 1
+    fi
+
+    rm -rf "$dir"
+    print_success "AWS CLI installed from official installer"
+}
+
 # Set when the user accepts Brewfile.ecmascript, later steps rely on it
 ECMASCRIPT_ACCEPTED=false
 
@@ -293,17 +333,7 @@ use_brewfiles() {
             
             # Install AWS CLI from official web installer (not brew)
             if [[ "$context" == "aws" ]]; then
-                print_info "Installing AWS CLI from official installer..."
-                local aws_cli_pkg
-                aws_cli_pkg=$(mktemp /tmp/AWSCLIV2.XXXXXX.pkg)
-                if curl -sSL "https://awscli.amazonaws.com/AWSCLIV2.pkg" -o "$aws_cli_pkg"; then
-                    sudo installer -pkg "$aws_cli_pkg" -target /
-                    rm -f "$aws_cli_pkg"
-                    print_success "AWS CLI installed from official installer"
-                else
-                    print_warning "Failed to download AWS CLI installer"
-                    rm -f "$aws_cli_pkg"
-                fi
+                install_aws_cli || print_warning "AWS CLI installation failed (continuing)"
             fi
         else
             print_info "Skipping $context."
@@ -2035,7 +2065,7 @@ cmd_help() {
     echo -e "${BOLD}NOTES:${RESET}"
     echo "    - Package installation is resilient to failures"
     echo "    - Failed packages are logged and can be retried later"
-    echo "    - SHA verification is disabled for better reliability"
+    echo "    - Homebrew verifies checksums, but casks that don't publish one are allowed"
     echo "    - Doctor command checks all critical development tools"
     echo "    - Summary command uses AI to analyze and summarize git commits"
     echo ""

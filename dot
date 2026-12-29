@@ -311,6 +311,46 @@ use_brewfiles() {
     done
 }
 
+# Stow used to link whole directories (like ~/.config) into the repo, so
+# everything apps saved there landed in it. Turn such a link into a real
+# directory: move everything out, then move only the tracked files back.
+unfold_directory() {
+    local dir="$1"
+    local target="${HOME}/${dir}" source="${HOME_DIR}/${dir}"
+    local link file
+
+    link=$(readlink "$target") || return 1
+    rm "$target"
+    if ! mv "$source" "$target"; then
+        ln -s "$link" "$target"
+        print_error "Failed to move $source"
+        return 1
+    fi
+
+    while IFS= read -r -d '' file; do
+        # Skip files that are deleted but not committed yet
+        [[ -e "${HOME}/${file#home/}" ]] || continue
+        mkdir -p "$(dirname "${DOTFILES_DIR}/${file}")"
+        mv "${HOME}/${file#home/}" "${DOTFILES_DIR}/${file}" || return 1
+    done < <(git -C "$DOTFILES_DIR" ls-files -z -- "home/${dir}")
+
+    print_success "${target} is a real directory now, only tracked files stay in the repo"
+}
+
+unfold_stowed_directories() {
+    local file dir part
+    while IFS= read -r -d '' file; do
+        dir=""
+        while IFS= read -r -d / part; do
+            dir="${dir:+${dir}/}${part}"
+            if [[ -L "${HOME}/${dir}" && "${HOME}/${dir}" -ef "${HOME_DIR}/${dir}" ]]; then
+                unfold_directory "$dir" || return 1
+                break
+            fi
+        done <<< "${file#home/}"
+    done < <(git -C "$DOTFILES_DIR" ls-files -z -- home)
+}
+
 stow_dotfiles() {
     print_step "Stowing configuration files"
     
@@ -365,7 +405,9 @@ stow_dotfiles() {
         fi
     fi
     
-    if stow -R -v -d "${DOTFILES_DIR}" -t "${HOME}" home; then
+    unfold_stowed_directories || return 1
+
+    if stow --no-folding -R -v -d "${DOTFILES_DIR}" -t "${HOME}" home; then
         print_success "Dotfiles stowed successfully"
     else
         print_error "Failed to stow dotfiles"
@@ -1242,7 +1284,9 @@ cmd_stow() {
     
     print_info "Creating symlinks for dotfiles..."
     
-    if stow -R -v -d "${DOTFILES_DIR}" -t "${HOME}" home; then
+    unfold_stowed_directories || return 1
+
+    if stow --no-folding -R -v -d "${DOTFILES_DIR}" -t "${HOME}" home; then
         print_success "Dotfiles stowed successfully"
         print_info "Configuration files are now symlinked to your home directory"
     else

@@ -518,41 +518,69 @@ install_herdr_claude_integration() {
     fi
 }
 
+# Install the latest Socket Firewall Free, or do nothing if it's already there.
+# The current binary is only replaced once the download is verified.
+update_socket_firewall() {
+    local asset="sfw-free-macos-arm64"
+    local sfw_path="${HOME}/.local/bin/sfw"
+
+    local release version url checksum
+    if ! release=$(curl -fsSL --retry 2 https://api.github.com/repos/SocketDev/sfw-free/releases/latest) ||
+        ! IFS=$'\t' read -r version url checksum < <(
+            jq -er --arg name "$asset" '.tag_name as $tag | .assets[] | select(.name == $name)
+                | [$tag, .browser_download_url, .digest] | @tsv' <<< "$release"
+        ); then
+        print_error "Failed to look up the latest Socket Firewall Free release"
+        return 1
+    fi
+
+    if [[ ! "$checksum" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+        print_error "Socket Firewall Free $version has no checksum, not installing it"
+        return 1
+    fi
+    checksum="${checksum#sha256:}"
+
+    if [[ -x "$sfw_path" ]] && shasum -a 256 -c - >/dev/null 2>&1 <<< "$checksum  $sfw_path"; then
+        print_success "Socket Firewall Free is up to date ($version)"
+        return 0
+    fi
+
+    print_info "Downloading Socket Firewall Free $version..."
+
+    local download
+    mkdir -p "${HOME}/.local/bin"
+    download=$(mktemp "${sfw_path}.XXXXXX") || return 1
+
+    if ! curl -fsSL --retry 2 -o "$download" "$url"; then
+        print_error "Failed to download Socket Firewall Free"
+        rm -f "$download"
+        return 1
+    fi
+
+    if ! shasum -a 256 -c - >/dev/null 2>&1 <<< "$checksum  $download"; then
+        print_error "Socket Firewall Free download doesn't match its checksum, not installing it"
+        rm -f "$download"
+        return 1
+    fi
+
+    chmod 755 "$download"
+    if ! "$download" --help >/dev/null 2>&1; then
+        print_error "Socket Firewall Free $version doesn't run, not installing it"
+        rm -f "$download"
+        return 1
+    fi
+
+    if ! mv -f "$download" "$sfw_path"; then
+        print_error "Failed to install Socket Firewall Free"
+        rm -f "$download"
+        return 1
+    fi
+    print_success "Socket Firewall Free $version installed"
+}
+
 install_socket_firewall() {
     print_step "Installing Socket Firewall Free"
-    
-    local bin_dir="${HOME}/.local/bin"
-    local sfw_path="${bin_dir}/sfw"
-    local download_url="https://github.com/SocketDev/sfw-free/releases/latest/download/sfw-free-macos-arm64"
-    
-    mkdir -p "$bin_dir"
-    
-    print_info "Downloading Socket Firewall Free..."
-    
-    if curl -fsSL -o "$sfw_path" "$download_url"; then
-        print_success "Downloaded successfully"
-    else
-        print_error "Failed to download Socket Firewall Free"
-        return 1
-    fi
-    
-    print_info "Removing quarantine attribute..."
-    if xattr -dr com.apple.quarantine "$sfw_path" 2>/dev/null; then
-        print_success "Quarantine removed"
-    else
-        print_warning "Could not remove quarantine (may not be needed)"
-    fi
-    
-    # Make executable
-    chmod +x "$sfw_path"
-    
-    if "$sfw_path" --help >/dev/null 2>&1; then
-        print_success "Socket Firewall Free installed successfully"
-        return 0
-    else
-        print_error "Installation verification failed"
-        return 1
-    fi
+    update_socket_firewall
 }
 
 ensure_ssh_config_keychain() {
@@ -1089,6 +1117,11 @@ cmd_update() {
         brew update
         brew upgrade
         print_success "Packages updated"
+    fi
+    
+    # Update Socket Firewall
+    if confirm "Update Socket Firewall Free?" "y"; then
+        update_socket_firewall || print_warning "Socket Firewall Free update failed (continuing)"
     fi
     
     # Re-stow dotfiles

@@ -102,6 +102,7 @@ dot update
 
 - Pulls latest dotfiles changes
 - Updates Homebrew packages
+- Updates Socket Security Firewall Free
 - Re-stows configuration files
 
 #### `dot doctor` - Health Check

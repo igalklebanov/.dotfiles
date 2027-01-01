@@ -1,8 +1,9 @@
 # only wrap the commands that install packages, so apps don't run behind the proxy.
+# the rest must not install what a script imports. bun ignores `auto` in ~/.bunfig.toml there. `bun0` skips both.
 function bun {
   case "$1" in
-    a|add|c|create|i|install|update|x) sfw bun "$@" ;;
-    *) command bun "$@" ;;
+    a|add|c|create|i|init|install|update|x) sfw bun "$@" ;;
+    *) command bun --no-install "$@" ;;
   esac
 }
 function bun0 { command bun "$@"; }

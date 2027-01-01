@@ -22,6 +22,8 @@ I use artifacts to learn. When I ask about something in one, answer in chat and 
 
 Every code reference is a GitHub permalink on the name itself: `blob/<full commit SHA>/<path>#L<line>`. Never a bare `file.ts:123`, never a branch link. Check that the line holds what the text says.
 
+If the code isn't on the main branch, put its status right after the backticked name, at the first mention in each section: `parseConfig` (unpushed). Others are (uncommitted), (unmerged, #12), (deleted) and (proposed). Link it only if the commit is on GitHub.
+
 ### Blocks
 
 Every code block in a page is formatted and syntax highlighted when the page is built. Never with a script in the page. In artifacts written in Markdown, put a language tag on every fenced code block instead.

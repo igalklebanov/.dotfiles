@@ -7,7 +7,13 @@ description: The user's rules for pull request titles and descriptions. Use befo
 
 Read `~/.claude/voice.md` before writing. It has the style and examples. This file only has the structure.
 
-If the repo has a template or title rules, they win.
+## House rules come first
+
+Before writing, look for a pull request template, a contributing guide and agent instructions in the repo. If there are none, look at a few recently merged pull requests by other people.
+
+- They decide the structure: sections, title format, labels, checklists. Fill in every section that applies, even where this file says otherwise.
+- My voice still goes in the free text, unless they ask for a different tone. Skip the greeting if it doesn't fit the template.
+- Never tick a checklist item that wasn't done.
 
 ## Title
 

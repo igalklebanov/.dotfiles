@@ -7,7 +7,15 @@ description: The user's rules for issues and tickets, both bug reports and featu
 
 Read `~/.claude/voice.md` before writing. It has the style and examples. This file only has the structure.
 
-If the repo or tracker has a template, it wins. Search for an existing issue first.
+Search for an existing issue first.
+
+## House rules come first
+
+Before writing, look for the tracker's templates or issue forms, a contributing guide and agent instructions in the repo. If there are none, look at a few recent issues by other people.
+
+- They decide the structure: sections, title format, labels, checklists. Fill in every section that applies, even where this file says otherwise.
+- My voice still goes in the free text, unless they ask for a different tone. Skip the greeting if it doesn't fit the template.
+- Never tick a checklist item that wasn't done.
 
 ## Title
 

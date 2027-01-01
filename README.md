@@ -37,6 +37,7 @@ After installation, the `dot` command will be available globally. Run `dot --hel
 ~/.dotfiles/
 ├── dot                      # Main CLI tool (Bash)
 ├── home/                    # Configuration files (stowed to ~)
+│   ├── .claude/            # Claude Code instructions and skills
 │   ├── .config/
 │   │   ├── git/            # Git configuration
 │   │   ├── gh/             # GitHub CLI configuration
@@ -88,6 +89,7 @@ dot init --skip-ssh
 1. Installs Socket Security Firewall Free for package protection
 1. Installs Claude Code via the native installer
 1. Installs herdr's Claude Code integration
+1. Turns off Claude Code's commit and PR attribution
 1. Installs Claude Code's TypeScript LSP plugin and language server (if ECMAScript packages were accepted)
 1. Generates SSH key for GitHub (optional)
 1. Sets up shell configuration
@@ -103,6 +105,7 @@ dot update
 - Pulls latest dotfiles changes
 - Updates Homebrew packages
 - Updates Socket Security Firewall Free
+- Turns off Claude Code's commit and PR attribution
 - Re-stows configuration files
 
 #### `dot doctor` - Health Check
@@ -115,7 +118,7 @@ Comprehensive diagnostics including:
 
 - ✅ Homebrew installation
 - ✅ Essential tools (git, stow, brew, etc.)
-- ✅ Claude Code installation
+- ✅ Claude Code installation and attribution setting
 - ✅ macOS settings
 - ✅ Socket Security Firewall installation and functionality
 - ✅ Shell configuration
@@ -234,7 +237,7 @@ The dotfiles use a modular Brewfile architecture, allowing you to install only t
 
 ### Brewfile Overview
 
-#### `Brewfile` (Base - ~65 packages)
+#### `Brewfile` (Base)
 
 Core development tools installed on ALL machines:
 
@@ -253,7 +256,7 @@ Core development tools installed on ALL machines:
 - Utilities: IINA, Proxyman, Shottr, Stats
 - Communication: Discord, Telegram, WhatsApp
 
-#### `Brewfile.ecmascript` (JavaScript/TypeScript - 8 packages)
+#### `Brewfile.ecmascript` (JavaScript/TypeScript)
 
 JavaScript and TypeScript runtime management:
 
@@ -262,7 +265,7 @@ JavaScript and TypeScript runtime management:
 - `deno` - Secure JavaScript/TypeScript runtime
 - `corepack` - Package manager manager
 
-#### `Brewfile.aws` (AWS Development - 21 packages)
+#### `Brewfile.aws` (AWS Development)
 
 AWS development and operations tooling:
 
@@ -273,7 +276,7 @@ AWS development and operations tooling:
 - **Utilities**: `cw` (CloudWatch logs), `sqsmover`, `cloud-nuke`, `steampipe`
 - **IaC**: `iam-policy-json-to-terraform`
 
-#### `Brewfile.k8s` (Kubernetes - 11 packages)
+#### `Brewfile.k8s` (Kubernetes)
 
 Kubernetes development and operations:
 
@@ -281,7 +284,7 @@ Kubernetes development and operations:
 - **Management**: `k9s` (TUI), `kubectx` (context switching)
 - **Logging**: `stern` (tail logs across pods)
 
-#### `Brewfile.terraform` (Infrastructure as Code - 13 packages)
+#### `Brewfile.terraform` (Infrastructure as Code)
 
 Terraform and IaC tooling:
 
@@ -291,7 +294,7 @@ Terraform and IaC tooling:
 - **Kubernetes**: `pluto` (deprecated API versions)
 - **Visualization**: `graphviz`
 
-#### `Brewfile.work` (Workplace Tools - 21 packages)
+#### `Brewfile.work` (Workplace Tools)
 
 Collaboration and workplace-specific applications:
 
@@ -328,7 +331,7 @@ Modern shell setup with productivity enhancements:
 - **Navigation**: `zoxide` (smart cd), `fzf` (fuzzy finder)
 - **Prompt**: Starship (fast, customizable)
 - **Tools**: `direnv` (auto-load environment variables), `fnm` (Node.js version manager)
-- **Security**: Socket Firewall wraps npm/yarn/pnpm package managers
+- **Security**: Socket Firewall wraps npm/yarn/pnpm, and the Bun commands that install packages
 - **Aliases**: Modern tool replacements (bat, eza, ripgrep, fd)
 
 ### Git

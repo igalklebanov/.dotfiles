@@ -1,7 +1,3 @@
-[env]
-# don't automatically load `.env` files.
-file = false
-
 [install]
 # never auto-install dependencies.
 auto = "disable"

@@ -1,5 +1,8 @@
  # Search hidden files / directories
 --hidden
 
+# ...but not git's own files
+--glob=!.git
+
 # (optional) still skip really huge binary blobs
 --max-filesize=5M

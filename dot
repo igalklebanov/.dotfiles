@@ -488,6 +488,49 @@ install_claude_code() {
     fi
 }
 
+claude_attribution_disabled() {
+    jq -e '.attribution.commit == "" and .attribution.pr == ""' "${HOME}/.claude/settings.json" >/dev/null 2>&1
+}
+
+# Claude Code and herdr write to settings.json too, so it's edited in place, not stowed.
+disable_claude_attribution() {
+    local settings="${HOME}/.claude/settings.json"
+
+    if ! command_exists jq; then
+        print_error "jq not installed"
+        return 1
+    fi
+
+    if claude_attribution_disabled; then
+        print_success "Claude Code attribution is already off"
+        return 0
+    fi
+
+    mkdir -p "${HOME}/.claude"
+    [[ -s "$settings" ]] || echo '{}' > "$settings"
+
+    local updated
+    updated=$(mktemp "${settings}.XXXXXX") || return 1
+
+    if ! jq '.attribution.commit = "" | .attribution.pr = ""' "$settings" > "$updated"; then
+        print_error "Failed to read ${settings}, not changing it"
+        rm -f "$updated"
+        return 1
+    fi
+
+    if ! mv -f "$updated" "$settings"; then
+        print_error "Failed to update ${settings}"
+        rm -f "$updated"
+        return 1
+    fi
+    print_success "Claude Code won't attribute commits and PRs to itself"
+}
+
+configure_claude_code() {
+    print_step "Configuring Claude Code"
+    disable_claude_attribution
+}
+
 install_claude_typescript_lsp() {
     print_step "Installing Claude Code's TypeScript LSP plugin"
 
@@ -1092,7 +1135,7 @@ cmd_macos() {
 cmd_init() {
     print_header "Initializing dotfiles"
     
-    TOTAL_STEPS=10
+    TOTAL_STEPS=11
     CURRENT_STEP=0
     
     # Run all installation steps
@@ -1108,6 +1151,7 @@ cmd_init() {
     install_socket_firewall || print_warning "Socket Firewall Free installation failed (continuing)"
     install_claude_code || print_warning "Claude Code installation failed (continuing)"
     install_herdr_claude_integration || print_warning "herdr's Claude Code integration installation failed (continuing)"
+    configure_claude_code || print_warning "Configuring Claude Code failed (continuing)"
     if [[ "$ECMASCRIPT_ACCEPTED" == "true" ]]; then
         install_claude_typescript_lsp || print_warning "TypeScript LSP plugin installation failed (continuing)"
     fi
@@ -1154,6 +1198,9 @@ cmd_update() {
         update_socket_firewall || print_warning "Socket Firewall Free update failed (continuing)"
     fi
     
+    # Configure Claude Code
+    disable_claude_attribution || print_warning "Configuring Claude Code failed (continuing)"
+    
     # Re-stow dotfiles
     if confirm "Re-stow dotfiles?" "y"; then
         stow_dotfiles
@@ -1184,6 +1231,12 @@ cmd_doctor() {
     # Check Claude Code
     if command_exists claude; then
         print_success "Claude Code installed ($(claude --version 2>/dev/null || echo "unknown version"))"
+        if claude_attribution_disabled; then
+            print_success "Claude Code attribution is off"
+        else
+            print_warning "Claude Code attributes commits and PRs to itself"
+            print_info "Run '${SCRIPT_NAME} update' to turn it off"
+        fi
     else
         print_warning "Claude Code not installed"
         print_info "Install with: curl -fsSL https://claude.ai/install.sh | bash"

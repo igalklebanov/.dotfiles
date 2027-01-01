@@ -89,6 +89,7 @@ dot init --skip-ssh
 1. Installs Socket Security Firewall Free for package protection
 1. Installs Claude Code via the native installer
 1. Installs herdr's Claude Code integration
+1. Turns off Claude Code's commit and PR attribution
 1. Installs Claude Code's TypeScript LSP plugin and language server (if ECMAScript packages were accepted)
 1. Generates SSH key for GitHub (optional)
 1. Sets up shell configuration
@@ -104,6 +105,7 @@ dot update
 - Pulls latest dotfiles changes
 - Updates Homebrew packages
 - Updates Socket Security Firewall Free
+- Turns off Claude Code's commit and PR attribution
 - Re-stows configuration files
 
 #### `dot doctor` - Health Check
@@ -116,7 +118,7 @@ Comprehensive diagnostics including:
 
 - ✅ Homebrew installation
 - ✅ Essential tools (git, stow, brew, etc.)
-- ✅ Claude Code installation
+- ✅ Claude Code installation and attribution setting
 - ✅ macOS settings
 - ✅ Socket Security Firewall installation and functionality
 - ✅ Shell configuration

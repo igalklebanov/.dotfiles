@@ -37,6 +37,7 @@ After installation, the `dot` command will be available globally. Run `dot --hel
 ~/.dotfiles/
 ├── dot                      # Main CLI tool (Bash)
 ├── home/                    # Configuration files (stowed to ~)
+│   ├── .claude/            # Claude Code instructions and skills
 │   ├── .config/
 │   │   ├── git/            # Git configuration
 │   │   ├── gh/             # GitHub CLI configuration

@@ -22,6 +22,8 @@ gh api -X GET search/issues -f q='author:igalklebanov type:pr repo:kysely-org/ky
 
 Don't caricature it. The quotes here show the tone, don't reuse them word for word. One "tldr" or "imho" is enough. Don't copy typos. Never trade accuracy or caveats for tone.
 
+Never make up things about me: what I did, felt, tried or tested.
+
 ## Examples
 
 A pull request, "fix: no logging in streams.":

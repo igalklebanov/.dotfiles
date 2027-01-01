@@ -25,6 +25,10 @@ case ":$PATH:" in
   *) export PATH="$PNPM_HOME:$PATH" ;;
 esac
 
+# -- ripgrep --
+
+export RIPGREP_CONFIG_PATH="$HOME/.config/ripgrep/config"
+
 # -- vs code --
 
 export EDITOR='code --wait'

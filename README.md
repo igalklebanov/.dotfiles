@@ -237,7 +237,7 @@ The dotfiles use a modular Brewfile architecture, allowing you to install only t
 
 ### Brewfile Overview
 
-#### `Brewfile` (Base - ~65 packages)
+#### `Brewfile` (Base)
 
 Core development tools installed on ALL machines:
 
@@ -256,7 +256,7 @@ Core development tools installed on ALL machines:
 - Utilities: IINA, Proxyman, Shottr, Stats
 - Communication: Discord, Telegram, WhatsApp
 
-#### `Brewfile.ecmascript` (JavaScript/TypeScript - 8 packages)
+#### `Brewfile.ecmascript` (JavaScript/TypeScript)
 
 JavaScript and TypeScript runtime management:
 
@@ -265,7 +265,7 @@ JavaScript and TypeScript runtime management:
 - `deno` - Secure JavaScript/TypeScript runtime
 - `corepack` - Package manager manager
 
-#### `Brewfile.aws` (AWS Development - 21 packages)
+#### `Brewfile.aws` (AWS Development)
 
 AWS development and operations tooling:
 
@@ -276,7 +276,7 @@ AWS development and operations tooling:
 - **Utilities**: `cw` (CloudWatch logs), `sqsmover`, `cloud-nuke`, `steampipe`
 - **IaC**: `iam-policy-json-to-terraform`
 
-#### `Brewfile.k8s` (Kubernetes - 11 packages)
+#### `Brewfile.k8s` (Kubernetes)
 
 Kubernetes development and operations:
 
@@ -284,7 +284,7 @@ Kubernetes development and operations:
 - **Management**: `k9s` (TUI), `kubectx` (context switching)
 - **Logging**: `stern` (tail logs across pods)
 
-#### `Brewfile.terraform` (Infrastructure as Code - 13 packages)
+#### `Brewfile.terraform` (Infrastructure as Code)
 
 Terraform and IaC tooling:
 
@@ -294,7 +294,7 @@ Terraform and IaC tooling:
 - **Kubernetes**: `pluto` (deprecated API versions)
 - **Visualization**: `graphviz`
 
-#### `Brewfile.work` (Workplace Tools - 21 packages)
+#### `Brewfile.work` (Workplace Tools)
 
 Collaboration and workplace-specific applications:
 
@@ -331,7 +331,7 @@ Modern shell setup with productivity enhancements:
 - **Navigation**: `zoxide` (smart cd), `fzf` (fuzzy finder)
 - **Prompt**: Starship (fast, customizable)
 - **Tools**: `direnv` (auto-load environment variables), `fnm` (Node.js version manager)
-- **Security**: Socket Firewall wraps npm/yarn/pnpm package managers
+- **Security**: Socket Firewall wraps npm/yarn/pnpm, and the Bun commands that install packages
 - **Aliases**: Modern tool replacements (bat, eza, ripgrep, fd)
 
 ### Git
